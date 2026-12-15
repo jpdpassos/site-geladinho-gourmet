@@ -270,6 +270,19 @@ function changeFlavorTo(idx, dir=1){
     updateTravelerImage();
     return;
   }
+
+  // On mobile, switch directly between flavor backgrounds. The intermediate
+  // reveal circle is intentionally skipped so it never covers the Hero.
+  if(innerWidth<=768){
+    setFlavorColor(f.color,f.edge);
+    activeFlavor=idx;
+    updateHeroUI();
+    updateTravelerImage();
+    isTransitioning=false;
+    spawnHeroParticles(f);
+    return;
+  }
+
   isTransitioning=true;
   revealEl.style.background=flavorGradient(f);
   revealEl.style.clipPath='circle(0% at 50% 50%)';
@@ -305,10 +318,11 @@ function updateHeroUI(){
 
 function updateTitles(){
   const container=document.getElementById('hero-title');
+  const mobile=innerWidth<=768;
   container.querySelectorAll('.flavor-title').forEach(el=>{
     el.classList.remove('active');
     el.classList.add('exit');
-    setTimeout(()=>el.remove(),200);
+    setTimeout(()=>el.remove(),mobile?100:200);
   });
   const name=FLAVORS[activeFlavor].name;
   const div=document.createElement('div');
