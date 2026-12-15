@@ -80,7 +80,8 @@ let introFinished = false;
 let kitSlots = [null, null, null];
 let kitInteracted = false;
 
-const travelerImage = document.getElementById('traveler-image');
+const heroProductStack = document.getElementById('hero-product-stack');
+const heroProducts = [...document.querySelectorAll('.hero-product')];
 /* =============================================
    ARC SLOT POSITIONS (logical 1440×900)
    ============================================= */
@@ -248,7 +249,6 @@ function initIntro(){
 /* =============================================
    FLAVOR CHANGE + REVEAL
    ============================================= */
-const revealEl=document.getElementById('hero-reveal');
 let isTransitioning=false;
 
 function flavorGradient(flavor){
@@ -268,43 +268,19 @@ function changeFlavorTo(idx, dir=1){
   if(reduced){
     setFlavorColor(f.color,f.edge);
     activeFlavor=idx;
-    updateHeroUI();
-    updateTravelerImage();
+    updateHeroUI(dir);
     return;
   }
-
-  // On mobile, switch directly between flavor backgrounds. The intermediate
-  // reveal circle is intentionally skipped so it never covers the Hero.
-  if(innerWidth<=768){
-    setFlavorColor(f.color,f.edge);
-    activeFlavor=idx;
-    updateHeroUI();
-    updateTravelerImage();
-    isTransitioning=false;
-    spawnHeroParticles(f);
-    return;
-  }
-
   isTransitioning=true;
-  revealEl.style.background=flavorGradient(f);
-  revealEl.style.clipPath='circle(0% at 50% 50%)';
-  revealEl.offsetWidth; // reflow
-  revealEl.style.transition=`clip-path 420ms var(--ease)`;
-  revealEl.style.clipPath='circle(80% at 50% 50%)';
-
-  setTimeout(()=>{
-    setFlavorColor(f.color,f.edge);
-    revealEl.style.transition='none';
-    revealEl.style.clipPath='circle(0% at 50% 50%)';
-    activeFlavor=idx;
-    updateHeroUI();
-    updateTravelerImage();
-    isTransitioning=false;
-    spawnHeroParticles(f);
-  },430);
+  setFlavorColor(f.color,f.edge);
+  animateHeroProduct(idx,dir);
+  activeFlavor=idx;
+  updateHeroUI(dir);
+  spawnHeroParticles(f);
+  setTimeout(()=>{isTransitioning=false;},320);
 }
 
-function updateHeroUI(){
+function updateHeroUI(dir=1){
   // counter
   document.getElementById('hero-counter').textContent=
     `0${activeFlavor+1} / 05`;
@@ -315,20 +291,21 @@ function updateHeroUI(){
   // nav active
   updateNavActiveLink();
   updateArcVisuals();
-  updateTitles();
+  updateTitles(dir);
 }
 
-function updateTitles(){
+function updateTitles(dir=1){
   const container=document.getElementById('hero-title');
-  const mobile=innerWidth<=768;
+  const exitClass=dir<0?'exit-right':'exit-left';
+  const enterClass=dir<0?'enter-left':'enter-right';
   container.querySelectorAll('.flavor-title').forEach(el=>{
     el.classList.remove('active');
-    el.classList.add('exit');
-    setTimeout(()=>el.remove(),mobile?100:200);
+    el.classList.add(exitClass);
+    setTimeout(()=>el.remove(),320);
   });
   const name=FLAVORS[activeFlavor].name;
   const div=document.createElement('div');
-  div.className='flavor-title';
+  div.className=`flavor-title ${enterClass}`;
   div.setAttribute('aria-label',name);
   name.split('').forEach((ch,i)=>{
     if(ch===' '){
@@ -337,12 +314,35 @@ function updateTitles(){
     } else {
       const sp=document.createElement('span');
       sp.textContent=ch;
-      sp.style.transitionDelay=`${i*22}ms`;
       div.appendChild(sp);
     }
   });
   container.appendChild(div);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>div.classList.add('active')));
+  requestAnimationFrame(()=>{
+    div.classList.remove(enterClass);
+    div.classList.add('active');
+  });
+}
+
+function animateHeroProduct(nextIndex,dir=1){
+  if(!heroProductStack||!heroProducts.length)return;
+  const current=heroProducts[activeFlavor];
+  const next=heroProducts[nextIndex];
+  const exitClass=dir<0?'is-exit-right':'is-exit-left';
+  const enterClass=dir<0?'is-enter-left':'is-enter-right';
+  heroProducts.forEach(product=>{
+    product.classList.remove('is-active','is-enter-left','is-enter-right','is-exit-left','is-exit-right');
+  });
+  current.classList.add('is-active');
+  next.classList.add(enterClass);
+  heroProductStack.offsetWidth;
+  current.classList.remove('is-active');
+  current.classList.add(exitClass);
+  next.classList.remove(enterClass);
+  next.classList.add('is-active');
+  setTimeout(()=>{
+    current.classList.remove(exitClass);
+  },320);
 }
 
 /* =============================================
@@ -402,8 +402,8 @@ function updateArcVisuals(){
       `;
       if(!isCenter){
         el.classList.add('clickable');
-        el.innerHTML=`<img src="${f.img}" alt="${f.name}" decoding="async" draggable="false"/>`;
-        el.onclick=()=>changeFlavorTo(fi);
+        el.innerHTML=`<img src="${f.img}" alt="${f.name}" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>`;
+        el.onclick=()=>changeFlavorTo(fi,s<2?-1:1);
       } else {
         el.innerHTML='';
         el.classList.remove('clickable');
@@ -434,8 +434,8 @@ function updateArcVisuals(){
       `;
       if(!isCenter){
         el.classList.add('clickable');
-        el.innerHTML=`<img src="${f.img}" alt="${f.name}" decoding="async" draggable="false"/>`;
-        el.onclick=()=>changeFlavorTo(fi);
+        el.innerHTML=`<img src="${f.img}" alt="${f.name}" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>`;
+        el.onclick=()=>changeFlavorTo(fi,s<2?-1:1);
       } else {
         el.innerHTML='';
         el.classList.remove('clickable');
@@ -519,11 +519,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function updateTravelerImage(){
-  if(!travelerImage)return;
-  travelerImage.decoding='async';
-  travelerImage.fetchPriority='high';
-  travelerImage.src=FLAVORS[activeFlavor].img;
-  travelerImage.alt=FLAVORS[activeFlavor].name;
+  if(!heroProducts.length)return;
+  heroProducts.forEach((product,index)=>{
+    product.classList.toggle('is-active',index===activeFlavor);
+    product.classList.remove('is-enter-left','is-enter-right','is-exit-left','is-exit-right');
+  });
 }
 
 /* =============================================
@@ -966,14 +966,14 @@ window.addEventListener('resize',()=>{
 });
 
 function updateTravelerImagePresentation(){
-  if(!travelerImage)return;
+  if(!heroProductStack)return;
   const heroRect=document.getElementById('flavors').getBoundingClientRect();
   const shopRect=document.getElementById('shop').getBoundingClientRect();
   const heroVisible=heroRect.bottom>innerHeight*.18&&heroRect.top<innerHeight*.82;
   const shopVisible=shopRect.top<innerHeight*.78;
   const visible=heroVisible&&!shopVisible;
-  travelerImage.classList.toggle('is-visible',visible);
-  travelerImage.style.transform='translate(-50%,-50%)';
+  heroProductStack.classList.toggle('is-visible',visible);
+  heroProductStack.style.transform='translate(-50%,-50%)';
 }
 
 function render(){
@@ -990,7 +990,6 @@ async function boot(){
   buildCards();
   buildKit();
   updateHeroUI();
-  updateTitles();
   if(isMobile()){
     document.getElementById('nav-bottom').style.display='flex';
   }

@@ -31,15 +31,29 @@ html{scroll-behavior:smooth;overflow-x:hidden}
 body{background:var(--cream);color:var(--ink);font-family:'Inter',sans-serif;overflow-x:hidden;cursor:default}
 body.locked{overflow:hidden}
 
-#traveler-image{
+#hero-product-stack{
   position:absolute;left:50%;top:50%;z-index:20;
   width:320px;height:480px;object-fit:contain;
-  pointer-events:none;user-select:none;
-  opacity:0;transform:translate(-50%,-50%);
-  filter:drop-shadow(0 16px 16px rgba(25,26,30,.12));
-  transition:opacity .35s var(--ease),transform .35s var(--ease),filter .35s;
+  pointer-events:none;user-select:none;opacity:0;
+  transform:translate(-50%,-50%);will-change:transform,opacity;
+  transition:opacity 320ms cubic-bezier(.22,1,.36,1);
 }
-#traveler-image.is-visible{opacity:1}
+#hero-product-stack.is-visible{opacity:1}
+.hero-product{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  user-select:none;opacity:0;visibility:hidden;
+  transform:translate3d(0,0,0) scale(.92) rotate(0deg);
+  filter:drop-shadow(0 16px 16px rgba(25,26,30,.12));
+  will-change:transform,opacity;pointer-events:none;
+  transition:opacity 320ms cubic-bezier(.22,1,.36,1),transform 320ms cubic-bezier(.22,1,.36,1);
+}
+.hero-product.is-active{opacity:1;visibility:visible;transform:translate3d(0,0,0) scale(1) rotate(0deg)}
+.hero-product.is-enter-left,.hero-product.is-enter-right{opacity:0;visibility:visible}
+.hero-product.is-enter-left{transform:translate3d(-110%,0,0) scale(.8) rotate(8deg)}
+.hero-product.is-enter-right{transform:translate3d(110%,0,0) scale(.8) rotate(-8deg)}
+.hero-product.is-exit-left,.hero-product.is-exit-right{opacity:0;visibility:visible}
+.hero-product.is-exit-left{transform:translate3d(-110%,0,0) scale(.8) rotate(-8deg)}
+.hero-product.is-exit-right{transform:translate3d(110%,0,0) scale(.8) rotate(8deg)}
 
 /* INTRO */
  #intro{
@@ -247,6 +261,7 @@ body.drawer-open{overflow:hidden}
 }
 .reveal{
   position:absolute;inset:0;pointer-events:none;z-index:1;
+  display:none;
   background:var(--flav-gradient);
   clip-path:circle(0% at 50% 50%);
   transition:clip-path 420ms var(--ease),background 0ms;
@@ -337,10 +352,11 @@ body.drawer-open{overflow:hidden}
   display:flex;justify-content:center;gap:.18em;
   flex-wrap:nowrap;
   opacity:0;transform:translateY(28px);text-shadow:0 4px 20px rgba(0,0,0,.42);
-  transition:opacity .2s,transform .2s var(--ease);
+  transition:opacity 320ms cubic-bezier(.22,1,.36,1),transform 320ms cubic-bezier(.22,1,.36,1);
 }
 .flavor-title.active{opacity:1;transform:translateY(0)}
-.flavor-title.exit{opacity:0;transform:translateY(-24px);transition-duration:.2s}
+.flavor-title.enter-left,.flavor-title.exit-left{opacity:0;transform:translate3d(-110%,0,0) scale(.8) rotate(8deg)}
+.flavor-title.enter-right,.flavor-title.exit-right{opacity:0;transform:translate3d(110%,0,0) scale(.8) rotate(-8deg)}
 .flavor-title span{display:inline-block}
 #hero-counter{
   position:absolute;top:5%;right:4%;z-index:4;
@@ -604,7 +620,7 @@ footer{
   #nav-right{gap:.35rem}
   #nav-cart{width:34px;height:34px;font-size:.95rem}
   #nav-cta{padding:.42rem .72rem;font-size:.68rem}
-  #traveler-image{width:min(220px,55vw);height:min(340px,76svh)}
+  #hero-product-stack{width:min(220px,55vw);height:min(340px,76svh)}
   #hero-flavor-word{font-size:18vw;top:39%;-webkit-text-stroke:.7px rgba(255,255,255,.12)}
   #hero-title{bottom:15%}
   .flavor-title{font-size:clamp(1.7rem,8.5vw,2.6rem)}
@@ -682,8 +698,7 @@ footer{
   /* HERO: keep the active flavor readable and let the side products sit at
      the edges instead of competing with the central image. */
   #hero-title{left:4%;right:4%;bottom:14%;}
-  .flavor-title{font-size:clamp(1.6rem,7.3vw,1.875rem);white-space:nowrap;letter-spacing:.06em;gap:.12em;padding:0 2.4rem;transition-duration:.1s;}
-  .flavor-title.exit{transition-duration:.1s}
+  .flavor-title{font-size:clamp(1.6rem,7.3vw,1.875rem);white-space:nowrap;letter-spacing:.06em;gap:.12em;padding:0 2.4rem;transition-duration:320ms;}
   #hero-flavor-word{font-size:18vw;}
   /* SHOP: touch-friendly horizontal snap carousel. */
   #shop{padding:6rem 0 5rem;}
@@ -709,8 +724,7 @@ footer{
 
 @media(max-width:480px){
   .flavor-card{width:75vw;min-width:75vw;max-width:75vw}
-  #hero-title .flavor-title{font-size:clamp(1.6rem,7.3vw,1.875rem);letter-spacing:.06em;gap:.12em;padding:0 2.4rem;transition-duration:.1s}
-  #hero-title .flavor-title.exit{transition-duration:.1s}
+  #hero-title .flavor-title{font-size:clamp(1.6rem,7.3vw,1.875rem);letter-spacing:.06em;gap:.12em;padding:0 2.4rem;transition-duration:320ms}
 }
 </style>
 </head>
@@ -813,7 +827,13 @@ footer{
   </div>
   <div id="hero-flavor-word" aria-hidden="true">MORANGO</div>
   <div id="hero-particles"></div>
-  <img id="traveler-image" aria-hidden="true" alt="" draggable="false"/>
+  <div id="hero-product-stack" aria-hidden="true">
+    <img class="hero-product" data-flavor="0" src="assets/geladinhos/geladinho-chocolate.webp" alt="Chocolate" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>
+    <img class="hero-product is-active" data-flavor="1" src="assets/geladinhos/geladinho-morango.webp" alt="Morango" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>
+    <img class="hero-product" data-flavor="2" src="assets/geladinhos/geladinho-maracuja.webp" alt="Maracujá" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>
+    <img class="hero-product" data-flavor="3" src="assets/geladinhos/geladinho-ninho-nutella.webp" alt="Ninho com Nutella" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>
+    <img class="hero-product" data-flavor="4" src="assets/geladinhos/geladinho-coco.webp" alt="Coco" loading="eager" decoding="sync" fetchpriority="high" draggable="false"/>
+  </div>
   <div class="arc" id="arc" role="region" aria-label="Carrossel de sabores" aria-roledescription="carrossel">
     <!-- slots preenchidos via JS -->
   </div>
