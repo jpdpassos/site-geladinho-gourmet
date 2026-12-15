@@ -6,7 +6,7 @@ const FLAVORS = [
     id:'chocolate',
     name:'CHOCOLATE',
     color:'#4E2A1E',edge:'#1F0F0A',
-    img:'assets/geladinhos/geladinho-chocolate.png',
+    img:'assets/geladinhos/geladinho-chocolate.webp',
     side:'assets/geladinhos/geladinho-chocolate-side-v2.png',
     back:'assets/geladinhos/geladinho-chocolate-back.png',
     particles:['chocolate','cacau','raspas'],backdrop:'CACAU · CREME · CHOCOLATE',
@@ -18,7 +18,7 @@ const FLAVORS = [
     id:'morango',
     name:'MORANGO',
     color:'#C81D4E',edge:'#6E0D2A',
-    img:'assets/geladinhos/geladinho-morango.png',
+    img:'assets/geladinhos/geladinho-morango.webp',
     side:'assets/geladinhos/geladinho-morango-side-v2.png',
     back:'assets/geladinhos/geladinho-morango-back.png',
     particles:['morangos','gotas vermelhas'],backdrop:'MORANGO · CREME · FRUTA',
@@ -30,7 +30,7 @@ const FLAVORS = [
     id:'maracuja',
     name:'MARACUJÁ',
     color:'#E59A00',edge:'#7A4900',
-    img:'assets/geladinhos/geladinho-maracuja.png',
+    img:'assets/geladinhos/geladinho-maracuja.webp',
     side:'assets/geladinhos/geladinho-maracuja-side-v2.png',
     back:'assets/geladinhos/geladinho-maracuja-back.png',
     particles:['polpa','sementes de maracujá'],backdrop:'POLPA · SEMENTES · TROPICAL',
@@ -42,7 +42,7 @@ const FLAVORS = [
     id:'ninho-nutella',
     name:'NINHO COM NUTELLA',
     color:'#B86228',edge:'#4A220B',
-    img:'assets/geladinhos/geladinho-ninho-nutella.png',
+    img:'assets/geladinhos/geladinho-ninho-nutella.webp',
     side:'assets/geladinhos/geladinho-ninho-nutella-side-v2.png',
     back:'assets/geladinhos/geladinho-ninho-nutella-back.png',
     particles:['creme de leite em pó','chocolate'],backdrop:'NINHO · CHOCOLATE · AVELÃ',
@@ -54,7 +54,7 @@ const FLAVORS = [
     id:'coco',
     name:'COCO',
     color:'#1E7E7A',edge:'#0B3B39',
-    img:'assets/geladinhos/geladinho-coco.png',
+    img:'assets/geladinhos/geladinho-coco.webp',
     side:'assets/geladinhos/geladinho-coco-side-v2.png',
     back:'assets/geladinhos/geladinho-coco-back.png',
     particles:['coco ralado','lascas de coco'],backdrop:'COCO · CREME · FRESCOR',
@@ -386,7 +386,7 @@ function updateArcVisuals(){
       `;
       if(!isCenter){
         el.classList.add('clickable');
-        el.innerHTML=`<img src="${f.img}" alt="${f.name}" draggable="false"/>`;
+        el.innerHTML=`<img src="${f.img}" alt="${f.name}" decoding="async" draggable="false"/>`;
         el.onclick=()=>changeFlavorTo(fi);
       } else {
         el.innerHTML='';
@@ -418,7 +418,7 @@ function updateArcVisuals(){
       `;
       if(!isCenter){
         el.classList.add('clickable');
-        el.innerHTML=`<img src="${f.img}" alt="${f.name}" draggable="false"/>`;
+        el.innerHTML=`<img src="${f.img}" alt="${f.name}" decoding="async" draggable="false"/>`;
         el.onclick=()=>changeFlavorTo(fi);
       } else {
         el.innerHTML='';
@@ -504,6 +504,8 @@ document.addEventListener('visibilitychange',()=>{
 
 function updateTravelerImage(){
   if(!travelerImage)return;
+  travelerImage.decoding='async';
+  travelerImage.fetchPriority='high';
   travelerImage.src=FLAVORS[activeFlavor].img;
   travelerImage.alt=FLAVORS[activeFlavor].name;
 }
@@ -532,7 +534,7 @@ function buildCards(){
     card.innerHTML=`
       <div class="card-img-wrap">
         <div class="pk" id="pk-${i}">
-          <img src="${f.img}" alt="${f.name}" id="card-img-${i}" draggable="false"/>
+          <img src="${f.img}" alt="${f.name}" id="card-img-${i}" loading="lazy" decoding="async" draggable="false"/>
         </div>
       </div>
       <div class="card-name">${f.name}</div>
@@ -609,7 +611,7 @@ function buildKit(){
     const btn=document.createElement('button');
     btn.className='kit-thumb';
     btn.setAttribute('aria-label',`Adicionar ${f.name} ao kit`);
-    btn.innerHTML=`<img src="${f.img}" alt="${f.name}"/>`;
+    btn.innerHTML=`<img src="${f.img}" alt="${f.name}" loading="lazy" decoding="async"/>`;
     btn.addEventListener('click',()=>{
       kitInteracted=true;
       addToKit(i);
@@ -665,7 +667,7 @@ function renderKitSlots(){
       slot.style.background=f.color+'33';
       slot.style.borderColor=f.color+'88';
       slot.innerHTML=`
-        <img src="${f.img}" alt="${f.name}"/>
+        <img src="${f.img}" alt="${f.name}" loading="lazy" decoding="async"/>
         <div class="slot-name">${f.name}</div>
         <button class="slot-remove" aria-label="Remover ${f.name} do kit" data-si="${si}">×</button>
       `;
