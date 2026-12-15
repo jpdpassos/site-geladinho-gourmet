@@ -4,6 +4,9 @@ import { defineConfig } from 'vite';
 const CDN_RE = /^https?:\/\//;
 
 export default defineConfig({
+  // GitHub Pages serves this project from its repository subpath.
+  base: '/site-geladinho-gourmet/',
+
   // Não tentar pré-bundlizar specifiers que começam com https://
   optimizeDeps: {
     exclude: [
