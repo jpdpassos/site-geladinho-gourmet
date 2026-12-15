@@ -712,7 +712,8 @@ function closeCart(){
 
 function checkoutWhatsApp(){
   if(!cartItems.length)return;
-  const lines=['Olá, Gelato Urbano! 🧊 Gostaria de fazer um pedido desses itens:','', '*Itens:*'];
+  const iceCube=String.fromCodePoint(0x1F9CA);
+  const lines=[`Olá, Gelato Urbano! ${iceCube} Gostaria de fazer um pedido desses itens:`,'', '*Itens:*'];
   cartItems.forEach(item=>{
     const label=item.type==='kit'
       ? `Kit 3 Sabores (${item.flavorIndices.map(cartFlavorLabel).join(', ')})`
