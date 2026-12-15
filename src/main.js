@@ -72,6 +72,8 @@ const isMobile = () => window.innerWidth <= 820;
    ============================================= */
 let activeFlavor = 1; // start Morango
 let cartCount = 0;
+let cartItems = [];
+let cartToastTimer = null;
 let autoplayOn = !reduced;
 let autoplayTimer = null;
 let introFinished = false;
@@ -585,10 +587,162 @@ function buildCards(){
 }
 
 function addToCart(idx, btn){
-  cartCount++;
-  document.getElementById('cart-badge').textContent=cartCount;
-  document.getElementById('cart-badge').classList.add('show');
-  flyToCart(FLAVORS[idx].img, btn);
+  const id=`single-${FLAVORS[idx].id}`;
+  const existing=cartItems.find(item=>item.id===id);
+  if(existing)existing.quantity+=1;
+  else cartItems.push({id,type:'single',flavorIndex:idx,quantity:1});
+  updateCartUI();
+  renderCart();
+  if(btn)flyToCart(FLAVORS[idx].img,btn);
+  notifyCartAdded();
+}
+
+function addKitToCart(indices, btn){
+  const flavors=[...indices];
+  const id=`kit-${flavors.join('-')}`;
+  const existing=cartItems.find(item=>item.id===id);
+  if(existing)existing.quantity+=1;
+  else cartItems.push({id,type:'kit',flavorIndices:flavors,quantity:1});
+  updateCartUI();
+  renderCart();
+  if(btn&&!document.querySelector('.fly-item'))flyToCart(FLAVORS[flavors[0]].img,btn);
+  notifyCartAdded();
+}
+
+function cartTotalUnits(){
+  return cartItems.reduce((total,item)=>total+item.quantity*(item.type==='kit'?item.flavorIndices.length:1),0);
+}
+
+function updateCartUI(){
+  const badge=document.getElementById('cart-badge');
+  cartCount=cartTotalUnits();
+  badge.textContent=cartCount;
+  badge.classList.toggle('show',cartCount>0);
+}
+
+function pulseCartBadge(){
+  const badge=document.getElementById('cart-badge');
+  badge.classList.remove('bump');
+  void badge.offsetWidth;
+  badge.classList.add('bump');
+  setTimeout(()=>badge.classList.remove('bump'),480);
+}
+
+function notifyCartAdded(){
+  pulseCartBadge();
+  const toast=document.getElementById('cart-toast');
+  toast.classList.add('show');
+  clearTimeout(cartToastTimer);
+  cartToastTimer=setTimeout(()=>toast.classList.remove('show'),1800);
+}
+
+function cartFlavorLabel(index){
+  return FLAVORS[index].id==='ninho-nutella'?'Ninho c/ Nutella':FLAVORS[index].name.charAt(0)+FLAVORS[index].name.slice(1).toLowerCase();
+}
+
+function renderCart(){
+  const empty=document.getElementById('cart-empty');
+  const filled=document.getElementById('cart-filled');
+  const footer=document.getElementById('cart-footer');
+  const itemsEl=document.getElementById('cart-items');
+  const hasItems=cartItems.length>0;
+  empty.hidden=hasItems;
+  filled.hidden=!hasItems;
+  footer.hidden=!hasItems;
+  if(!hasItems){itemsEl.innerHTML='';return;}
+
+  itemsEl.innerHTML=cartItems.map(item=>{
+    const imageIndex=item.type==='kit'?item.flavorIndices[0]:item.flavorIndex;
+    const name=item.type==='kit'?'Kit 3 Geladinhos':FLAVORS[item.flavorIndex].name;
+    const meta=item.type==='kit'?`Sabores: ${item.flavorIndices.map(cartFlavorLabel).join(', ')}`:'Geladinho Gourmet';
+    return `<article class="cart-item" data-cart-id="${item.id}">
+      <img src="${FLAVORS[imageIndex].img}" alt="${name}" loading="lazy" decoding="async"/>
+      <div class="cart-item-info"><div class="cart-item-name">${name}</div><div class="cart-item-meta">${meta}</div></div>
+      <button class="cart-item-remove" type="button" data-cart-action="remove" aria-label="Remover ${name}">×</button>
+      <div class="cart-qty" aria-label="Quantidade de ${name}">
+        <button type="button" data-cart-action="decrease" aria-label="Diminuir quantidade">−</button>
+        <span>${item.quantity}</span>
+        <button type="button" data-cart-action="increase" aria-label="Aumentar quantidade">+</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  document.getElementById('cart-total-units').textContent=`Total: ${cartTotalUnits()} geladinho${cartTotalUnits()===1?'':'s'}`;
+  itemsEl.querySelectorAll('[data-cart-action]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const card=button.closest('[data-cart-id]');
+      changeCartItem(card.dataset.cartId,button.dataset.cartAction);
+    });
+  });
+}
+
+function changeCartItem(id,action){
+  const index=cartItems.findIndex(item=>item.id===id);
+  if(index===-1)return;
+  if(action==='remove')cartItems.splice(index,1);
+  else if(action==='increase')cartItems[index].quantity+=1;
+  else if(action==='decrease'){
+    cartItems[index].quantity-=1;
+    if(cartItems[index].quantity<=0)cartItems.splice(index,1);
+  }
+  updateCartUI();
+  renderCart();
+}
+
+function openCart(){
+  const drawer=document.getElementById('cart-drawer');
+  const overlay=document.getElementById('cart-overlay');
+  drawer.classList.add('open');
+  overlay.classList.add('open');
+  drawer.setAttribute('aria-hidden','false');
+  overlay.setAttribute('aria-hidden','false');
+  document.body.classList.add('drawer-open');
+  renderCart();
+}
+
+function closeCart(){
+  const drawer=document.getElementById('cart-drawer');
+  const overlay=document.getElementById('cart-overlay');
+  drawer.classList.remove('open');
+  overlay.classList.remove('open');
+  drawer.setAttribute('aria-hidden','true');
+  overlay.setAttribute('aria-hidden','true');
+  document.body.classList.remove('drawer-open');
+}
+
+function checkoutWhatsApp(){
+  if(!cartItems.length)return;
+  const lines=['Olá, Gelato Urbano! 🧊 Gostaria de fazer um pedido desses itens:','', '*Itens:*'];
+  cartItems.forEach(item=>{
+    const label=item.type==='kit'
+      ? `Kit 3 Sabores (${item.flavorIndices.map(cartFlavorLabel).join(', ')})`
+      : cartFlavorLabel(item.flavorIndex);
+    lines.push(`• ${item.quantity}x ${label}`);
+  });
+  const name=document.getElementById('cart-name').value.trim();
+  const address=document.getElementById('cart-address').value.trim();
+  const method=document.getElementById('cart-method').value;
+  lines.push('','*Atendimento:*',`• ${method}`);
+  if(name)lines.push(`• Nome: ${name}`);
+  if(address)lines.push(`• Endereço / Bairro: ${address}`);
+  const url=`https://wa.me/5511955906678?text=${encodeURIComponent(lines.join('\n'))}`;
+  window.open(url,'_blank','noopener');
+}
+
+function initCart(){
+  document.getElementById('nav-cart').addEventListener('click',openCart);
+  document.getElementById('cart-close').addEventListener('click',closeCart);
+  document.getElementById('cart-overlay').addEventListener('click',closeCart);
+  document.getElementById('cart-whatsapp').addEventListener('click',checkoutWhatsApp);
+  document.getElementById('cart-choose').addEventListener('click',()=>{
+    closeCart();
+    document.getElementById('shop').scrollIntoView({behavior:'smooth'});
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape')closeCart();
+  });
+  updateCartUI();
+  renderCart();
 }
 
 function flyToCart(imgSrc, origin){
@@ -669,7 +823,7 @@ function renderKitSlots(){
   const filledCount=kitSlots.filter(s=>s!==null).length;
   const full=filledCount===3;
   document.getElementById('kit-buy').disabled=!full;
-  if(full) document.getElementById('kit-buy').textContent=`Comprar kit · R$ 19,90`;
+  if(full) document.getElementById('kit-buy').textContent='Quero esse kit';
   else document.getElementById('kit-buy').textContent=`Escolha ${3-filledCount} sabor${3-filledCount===1?'':'es'}`;
 
   kitSlots.forEach((fi,si)=>{
@@ -703,22 +857,21 @@ function renderKitSlots(){
 function buyKit(){
   const btn=document.getElementById('kit-buy');
   if(btn.disabled)return;
+  const selected=[...kitSlots];
   const slots=[...document.querySelectorAll('.kit-slot.filled')];
   let delay=0;
+  addKitToCart(selected,null);
   kitSlots.forEach((fi,si)=>{
     if(fi===null)return;
     setTimeout(()=>flyKitSlot(si,fi),delay);
     delay+=220;
   });
   setTimeout(()=>{
-    cartCount+=3;
-    document.getElementById('cart-badge').textContent=cartCount;
-    document.getElementById('cart-badge').classList.add('show');
     kitSlots=[null,null,null];
     kitInteracted=true;
     renderKitSlots();
     btn.classList.add('added');
-    btn.textContent='Adicionado ao carrinho ✓';
+    btn.textContent='Adicionado à sacola ✓';
     btn.style.background='var(--sage)';
     btn.style.color='#fff';
     btn.disabled=true;
@@ -851,8 +1004,10 @@ async function boot(){
 
   // CTA button
   document.getElementById('nav-cta').addEventListener('click',()=>{
-    document.getElementById('shop').scrollIntoView({behavior:'smooth'});
+    addToCart(activeFlavor,document.getElementById('nav-cta'));
+    openCart();
   });
+  initCart();
 }
 
 boot();
